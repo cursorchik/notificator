@@ -1,0 +1,71 @@
+services:
+  nginx:
+    build:
+      context: ./docker/nginx
+      dockerfile: Dockerfile
+    volumes:
+      - ./:/var/www
+    environment:
+      - "DB_PORT=5432"
+      - "DB_HOST=postgres"
+      - "XDG_CONFIG_HOME=/app"
+    ports:
+      - "8080:80"
+    links:
+      - php-fpm
+
+  php-fpm:
+    build:
+      context: ./docker/php-fpm
+      dockerfile: Dockerfile
+    volumes:
+      - ./:/var/www
+    environment:
+      - "DB_PORT=5432"
+      - "DB_HOST=postgres"
+      - "REDIS_PORT=6379"
+      - "REDIS_HOST=redis"
+    links:
+      - postgres
+
+  php-cli:
+    build:
+      context: ./
+      dockerfile: docker/php-cli.docker
+    volumes:
+      - ./:/var/www
+    environment:
+      - "DB_PORT=5432"
+      - "DB_HOST=postgres"
+      - "COMPOSER_MEMORY_LIMIT=-1"
+    links:
+      - postgres
+    tty: true
+
+  postgres:
+    image: postgres:15
+    volumes:
+      - database:/var/lib/postgresql/data
+    environment:
+      - "POSTGRES_USER=root"
+      - "POSTGRES_PASSWORD=root"
+      - "POSTGRES_DB=db"
+    ports:
+      - "54321:5432"
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@example.com
+      - PGADMIN_DEFAULT_PASSWORD=root
+      - PGADMIN_CONFIG_SERVER_MODE=False
+    restart: always
+    ports:
+      - "8082:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+volumes:
+  database:
+  pgadmin_data:
